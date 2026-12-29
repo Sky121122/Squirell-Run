@@ -1071,7 +1071,7 @@ function view(next){
  }else if(cinema){
   fade.style.opacity=1;text='<button id="skip" data-go="skip">Skip ›</button>'
  }else if(play){
-  text='<div class="hud"><div class="badge" id="hearts"></div><div class="pair"><div class="badge" style="text-align:right"><strong id="meters"></strong><small id="record"></small></div>'+btn('pause',pauseIcon)+'</div></div><div id="message" class="msg"></div><div class="guide badge" id="hint"></div>'
+  text='<div class="hud"><div class="badge" id="hearts"></div><div class="pair"><div class="badge" style="text-align:right"><strong id="meters"></strong><small id="record"></small></div>'+btn('pause',pauseIcon)+'</div></div><div id="message" class="msg"></div>'
  }else if(next==='coats'){
   text='<small>Best single run · '+fmt(prefs.best)+' m</small><h2>Choose your squirrel</h2><div class="cards">'+names.map((n,i)=>{
    const ok=prefs.best>=targets[i];
@@ -1080,7 +1080,7 @@ function view(next){
  }else if(next==='settings'){
   text='<h2>Settings</h2>'+btn('music','Music <span>'+(prefs.music?'On':'Muted')+'</span>','opt')+btn('sfx','Sound effects <span>'+(prefs.sfx?'On':'Muted')+'</span>','opt')+'<small>Graphics</small><select aria-label="Graphics">'+['Performance','Balanced','Ultra'].map((n,i)=>'<option '+(i===prefs.quality?'selected':'')+'>'+n+'</option>').join('')+'</select>'+go+'<small>Developed by Saket</small>'
  }else if(next==='pause'){
-  text='<h2>Paused</h2><p>Hold left or right to steer. Tap or swipe up to jump. On a keyboard, use A and D or the arrows, and Space to jump.</p><p>Jump at the edge. At a centre gap, take either side. If a limb breaks, steer onto the intact side. Going all the way left or right ends the run, even with hearts left. Acorns restore one heart.</p>'+btn('run','Resume','start')+btn('settings','Settings')+btn('again','Restart')+btn('home','Home')
+  text='<h2>Paused</h2><p>Hold left or right to steer. Swipe up to jump. On a keyboard, use A and D or the arrows, and Space to jump.</p><p>Jump at the edge. At a centre gap, take either side. If a limb breaks, steer onto the intact side. Going all the way left or right ends the run, even with hearts left. Acorns restore one heart.</p>'+btn('run','Resume','start')+btn('settings','Settings')+btn('again','Restart')+btn('home','Home')
  }else{
   text='<small>'+run.reason+'</small><h2>Game over</h2><div style="font: bold 50px Georgia;color:#ffc057">'+fmt(run.distance)+' m</div><small>'+(prefs.best>run.before?'New best':'Best')+' · '+fmt(prefs.best)+' m</small><p>'+run.nuts+' acorns collected</p>'+btn('again','Run again','start')+btn('coats','Squirrels')+btn('home','Home')
  }
@@ -1089,30 +1089,12 @@ function view(next){
 }
 function refreshHud(){
  if(mode!=='run')return;
- let r=run,i=Math.floor(r.s/span),p=chunks.get(i)?.plan;
- if(!p?.gap||p.start<r.s-.4)p=chunks.get(i+1)?.plan;
- let d=p?.gap?p.start-r.s:999,pace=speed(r.s),fork=profile(r.s)>.12;
- let hint=r.age<7?'Hold left / right to steer · Tap or swipe up to jump':r.age<11?'Acorns restore a heart':'';
- if(d<pace*1.48&&d>.42)hint=p.fork?'Fork ahead · Choose a side':'Gap ahead · Jump at the edge';
- if(fork)hint='Stay on either side';
- for(const index of [i,i+1]){
-  const section=chunks.get(index)?.plan;
-  if(!section||section.missing===null||r.recovery)continue;
-  const z=r.s-section.b;
-  if(z<12.5-pace*1.62||z>26.3)continue;
-  const m=section.missing;
-  const safe=m?r.x*m<-.65:Math.abs(r.x)>.65;
-  hint=m===0?'Centre gap · Take either side':m===1?'← Keep left · Right side broken':'Left side broken · Keep right →';
-  if(safe&&z>9)hint=m===0?'Stay on your branch':m===1?'Keep left':'Keep right'
- }
+ let r=run;
  if(r.inv>0)$('hearts').style.opacity=.69+.3*Math.sin(clock*16);else $('hearts').style.opacity=1;
  const html=(id,value)=>{let o=$(id);if(o.dataset.old!==value){o.innerHTML=value;o.dataset.old=value}};
  html('hearts',[0,1,2].map(i=>heart(i<r.hearts?'#fb583b':'#403f33')).join(''));
  $('meters').textContent=fmt(r.distance)+' m';$('record').textContent='Best '+fmt(prefs.best)+' m';
- $('message').textContent=r.recovery?'Back to the branch…':d<pace*.48&&d>-.24&&!r.y?'↑ JUMP':r.timeout>0?r.notice:'';
- if(r.slip){hint='';$('message').textContent=r.reason}
- else if(Math.abs(r.x)>1.33&&r.x*r.vx>0.2)hint=r.x<0?'Edge! Steer right →':'← Edge! Steer left';
- $('hint').hidden=!hint;$('hint').textContent=hint
+ $('message').textContent=r.slip?r.reason:r.recovery?'Back to the branch…':r.timeout>0?r.notice:'';
 }
 ui.onclick=e=>{
  let a=e.target.closest('button')?.dataset.go;if(!a)return;
@@ -1154,7 +1136,7 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerup=e=>{
  let p=touches.get(e.pointerId);if(!p)return;
- if(!p.jumped&&!p.held&&performance.now()-p.start<185)jump();
+ if(e.pointerType!=='touch'&&!p.jumped&&!p.held&&performance.now()-p.start<185)jump();
  touches.delete(e.pointerId)
 };
 canvas.onpointercancel=canvas.onlostpointercapture=e=>touches.delete(e.pointerId);
